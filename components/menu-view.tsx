@@ -3,13 +3,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HiOutlineMagnifyingGlass, HiOutlinePlus } from "react-icons/hi2";
+import {
+  HiOutlineBeaker,
+  HiOutlineCake,
+  HiOutlineExclamationTriangle,
+  HiOutlineFire,
+  HiOutlineMagnifyingGlass,
+  HiOutlinePlus,
+  HiOutlineSparkles,
+  HiOutlineSquares2X2,
+  HiOutlineUserGroup,
+  HiOutlineViewColumns,
+} from "react-icons/hi2";
+import { LuFish, LuSoup } from "react-icons/lu";
 import { ALLERGENS, ALLERGEN_LABELS, isAlcoholProduct } from "@/lib/allergens";
 import {
   DIET_CATEGORY_IDS,
   DRINKS_MENU_ID,
   extrasGroupRank,
-  HIDDEN_MENU_CATEGORY_IDS,
   isVeganProduct,
   menuGroupRank,
   productMatchesMenuCategory,
@@ -17,7 +28,7 @@ import {
   sortMenuForCategory,
 } from "@/lib/diet";
 import { formatSek, tName } from "@/lib/i18n";
-import type { Allergen, Category, Product } from "@/lib/types";
+import type { Allergen, Product } from "@/lib/types";
 import { useCart, useLocale } from "./providers";
 
 const INITIAL_VISIBLE = 10;
@@ -31,12 +42,34 @@ function gridColumnCount(grid: HTMLDivElement | null) {
   return Math.max(1, columns);
 }
 
+function menuIcons(dict: {
+  all: string;
+  catSignature: string;
+  catOmakase: string;
+  catSharing: string;
+  catNigiri: string;
+  catSashimi: string;
+  catMaki: string;
+  sides: string;
+  drinks: string;
+}) {
+  return [
+    { id: "all", label: dict.all, icon: HiOutlineSquares2X2 },
+    { id: "signature", label: dict.catSignature, icon: HiOutlineSparkles },
+    { id: "omakase", label: dict.catOmakase, icon: HiOutlineFire },
+    { id: "sharing", label: dict.catSharing, icon: HiOutlineUserGroup },
+    { id: "nigiri", label: dict.catNigiri, icon: LuFish },
+    { id: "sashimi", label: dict.catSashimi, icon: LuSoup },
+    { id: "maki", label: dict.catMaki, icon: HiOutlineViewColumns },
+    { id: SIDES_CATEGORY_ID, label: dict.sides, icon: HiOutlineCake },
+    { id: DRINKS_MENU_ID, label: dict.drinks, icon: HiOutlineBeaker },
+  ];
+}
+
 export function MenuView({
-  categories,
   products,
   sales = {},
 }: {
-  categories: Category[];
   products: Product[];
   sales?: Record<string, number>;
 }) {
@@ -45,6 +78,7 @@ export function MenuView({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [hiddenAllergens, setHiddenAllergens] = useState<Allergen[]>([]);
+  const [allergenOpen, setAllergenOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const gridRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -109,10 +143,7 @@ export function MenuView({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-4xl">{dict.menu}</h1>
-        <p className="mt-1 text-sm text-muted">{dict.sortedBySales}</p>
-      </div>
+      <h1 className="sr-only">{dict.menu}</h1>
 
       <label className="flex items-center gap-2 rounded-full border border-white/10 bg-panel px-4 py-3">
         <HiOutlineMagnifyingGlass className="text-gold" />
@@ -125,81 +156,90 @@ export function MenuView({
       </label>
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => setCategory("all")}
-          className={`rounded-full px-4 py-2 text-sm ${
-            category === "all" ? "bg-gold text-ink" : "bg-panel text-cream/80"
-          }`}
-        >
-          {dict.all}
-        </button>
-        {categories
-          .slice()
-          .filter((entry) => !HIDDEN_MENU_CATEGORY_IDS.includes(entry.id) && entry.id !== SIDES_CATEGORY_ID)
-          .sort((a, b) => a.sort - b.sort)
-          .map((entry) => (
+        {menuIcons(dict).map((entry) => {
+          const Icon = entry.icon;
+          const active = category === entry.id;
+          return (
             <button
               key={entry.id}
               type="button"
               onClick={() => setCategory(entry.id)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-                category === entry.id ? "bg-gold text-ink" : "bg-panel text-cream/80"
+              className={`flex min-w-[4.4rem] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] ${
+                active ? "bg-gold text-ink" : "bg-panel text-cream/80"
               }`}
             >
-              {tName(entry.name, locale)}
-            </button>
-          ))}
-        <button
-          type="button"
-          onClick={() => setCategory(SIDES_CATEGORY_ID)}
-          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-            category === SIDES_CATEGORY_ID ? "bg-gold text-ink" : "bg-panel text-cream/80"
-          }`}
-        >
-          {dict.sides}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCategory(DRINKS_MENU_ID)}
-          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-            category === DRINKS_MENU_ID ? "bg-gold text-ink" : "bg-panel text-cream/80"
-          }`}
-        >
-          {dict.drinks}
-        </button>
-      </div>
-
-      {DIET_CATEGORY_IDS.includes(category) ? (
-        <p className="text-sm text-muted">{dict.dietDrinksHint}</p>
-      ) : null}
-      {extrasView ? (
-        <p className="text-sm text-muted">{dict.extrasFollowHint}</p>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        {ALLERGENS.map((allergen) => {
-          const active = hiddenAllergens.includes(allergen);
-          return (
-            <button
-              key={allergen}
-              type="button"
-              onClick={() =>
-                setHiddenAllergens((current) =>
-                  current.includes(allergen)
-                    ? current.filter((entry) => entry !== allergen)
-                    : [...current, allergen],
-                )
-              }
-              className={`rounded-full px-3 py-1 text-xs ${
-                active ? "bg-rose-400 text-ink" : "bg-panel text-cream/80"
-              }`}
-            >
-              {dict.hideAllergen} {tName(ALLERGEN_LABELS[allergen], locale)}
+              <Icon className="text-xl" />
+              {entry.label}
             </button>
           );
         })}
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {DIET_CATEGORY_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setCategory(id)}
+            className={`rounded-full px-4 py-2 text-sm ${
+              category === id ? "bg-gold text-ink" : "bg-panel text-cream/80"
+            }`}
+          >
+            {id === "vegan" ? dict.vegan : dict.vegetarian}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setAllergenOpen((open) => !open)}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm ${
+            allergenOpen || hiddenAllergens.length
+              ? "bg-rose-400 text-ink"
+              : "bg-panel text-cream/80"
+          }`}
+        >
+          <HiOutlineExclamationTriangle className="text-lg" />
+          {dict.allergenFilter}
+          {hiddenAllergens.length ? ` · ${hiddenAllergens.length}` : ""}
+        </button>
+      </div>
+
+      {allergenOpen ? (
+        <div className="rounded-[1.5rem] border border-white/10 bg-panel p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-sm text-muted">{dict.allergenFilterHint}</p>
+            <button
+              type="button"
+              onClick={() => setAllergenOpen(false)}
+              className="text-xs text-gold"
+            >
+              {dict.closeAllergens}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ALLERGENS.map((allergen) => {
+              const active = hiddenAllergens.includes(allergen);
+              return (
+                <button
+                  key={allergen}
+                  type="button"
+                  onClick={() =>
+                    setHiddenAllergens((current) =>
+                      current.includes(allergen)
+                        ? current.filter((entry) => entry !== allergen)
+                        : [...current, allergen],
+                    )
+                  }
+                  className={`rounded-full px-3 py-1 text-xs ${
+                    active ? "bg-rose-400 text-ink" : "bg-ink text-cream/80"
+                  }`}
+                >
+                  {dict.hideAllergen} {tName(ALLERGEN_LABELS[allergen], locale)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div ref={gridRef} className="grid gap-3">
         {visible.map((product, index) => {

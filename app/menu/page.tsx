@@ -43,7 +43,6 @@ export default async function MenuPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <MenuView
-        categories={store.categories}
         products={products}
         sales={salesCountMap(store.orders, store.products)}
       />

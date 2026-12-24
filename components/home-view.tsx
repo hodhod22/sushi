@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { HiOutlineBookOpen } from "react-icons/hi2";
 import { formatSek, tName } from "@/lib/i18n";
 import { formatHours, todayHours } from "@/lib/hours";
 import type { OpeningHours, Product, StoreSettings } from "@/lib/types";
@@ -40,7 +41,7 @@ export function HomeView({
   const today = todayHours(hours);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       <section className="relative -mx-4 overflow-hidden lg:-mx-8">
         <div className="relative h-[78vh] min-h-[32rem]">
           <Image
@@ -56,9 +57,6 @@ export function HomeView({
         <div className="absolute inset-x-0 bottom-0 px-5 pb-10 sm:px-10">
           <p className="text-xs uppercase tracking-[0.35em] text-gold">{dict.tagline}</p>
           <h1 className="mt-4 font-display text-6xl tracking-[0.18em] sm:text-7xl">KOYO</h1>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-cream/85 sm:text-base">
-            {dict.heroCopy}
-          </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href="/menu"
@@ -66,27 +64,22 @@ export function HomeView({
             >
               {dict.orderNow}
             </Link>
-            <Link href="/about" className="text-sm text-cream/80 underline-offset-4 hover:underline">
-              {dict.about}
-            </Link>
+            <StatusPill open={open && !settings.ordersPaused} />
           </div>
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-gold">{dict.about}</p>
-          <h2 className="mt-3 font-display text-4xl">{dict.storyTitle}</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-muted">{dict.storyBody}</p>
-        </div>
-        <div className="rounded-[2rem] border border-white/10 bg-panel p-5">
-          <StatusPill open={open && !settings.ordersPaused} />
-          <p className="mt-4 text-sm">
-            {dict.today}: {formatHours(today, locale)}
-          </p>
-          <p className="mt-2 text-sm text-muted">{dict.pickupInfo}</p>
-          <p className="mt-2 text-sm text-muted">{settings.phone}</p>
-        </div>
+      <section className="flex items-center justify-between gap-4">
+        <Link
+          href="/about"
+          className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-panel px-4 py-3 text-sm"
+        >
+          <HiOutlineBookOpen className="text-xl text-gold" />
+          {dict.about}
+        </Link>
+        <p className="text-right text-xs text-muted">
+          {dict.today}: {formatHours(today, locale)}
+        </p>
       </section>
 
       <section>
@@ -134,23 +127,9 @@ export function HomeView({
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="relative min-h-72 overflow-hidden rounded-[2rem]">
-          <Image src="/kitchen.jpg" alt={dict.chefTitle} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
-        </div>
-        <div className="flex flex-col justify-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-gold">{dict.chef}</p>
-          <h2 className="mt-3 font-display text-4xl">{dict.chefTitle}</h2>
-          <p className="mt-4 text-sm leading-7 text-muted">{dict.chefBody}</p>
-          <Link href="/about" className="mt-5 text-sm text-gold">
-            {dict.about}
-          </Link>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="font-display text-4xl">{dict.reviewsTitle}</h2>
-        {reviews.length ? (
+      {reviews.length ? (
+        <section>
+          <h2 className="font-display text-4xl">{dict.reviewsTitle}</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {reviews.map((entry) => (
               <blockquote key={entry.id} className="rounded-[2rem] border border-white/10 bg-panel p-5">
@@ -160,10 +139,8 @@ export function HomeView({
               </blockquote>
             ))}
           </div>
-        ) : (
-          <p className="mt-4 text-sm text-muted">{dict.noReviews}</p>
-        )}
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }
