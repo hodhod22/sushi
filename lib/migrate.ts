@@ -5,6 +5,11 @@ import { ensureDietFlags } from "./diet";
 import { drinkCategories, drinkProducts } from "./drinks";
 import { plantCategories, plantProducts } from "./plant";
 import { sideProducts } from "./sides";
+import {
+  ensureCategoryNames,
+  ensureProductStory,
+  sharingProducts,
+} from "./product-story";
 import { addLoyaltyLot, ensureLoyaltyLots, expireLoyaltyLots } from "./loyalty";
 import type { StoreData, User } from "./types";
 
@@ -48,6 +53,10 @@ function ensureUser(user: User) {
     user.allergies = [];
     changed = true;
   }
+  if (!Array.isArray(user.favorites)) {
+    user.favorites = [];
+    changed = true;
+  }
   if (ensureLoyaltyLots(user)) changed = true;
   if (expireLoyaltyLots(user)) changed = true;
   return changed;
@@ -70,6 +79,10 @@ export function migrateStore(data: StoreData) {
   }
   if (data.settings.estimatedWaitMinutes == null) {
     data.settings.estimatedWaitMinutes = 35;
+    changed = true;
+  }
+  if (data.settings.packagingFee == null) {
+    data.settings.packagingFee = 39;
     changed = true;
   }
   if (!data.settings.pauseMessage) {
@@ -152,9 +165,19 @@ export function migrateStore(data: StoreData) {
     }
   }
 
+  if (ensureCategoryNames(data.categories)) changed = true;
+
+  for (const product of sharingProducts) {
+    if (!data.products.some((entry) => entry.id === product.id)) {
+      data.products.push(product);
+      changed = true;
+    }
+  }
+
   for (const product of data.products) {
     if (ensureProductMeta(product)) changed = true;
     if (ensureDietFlags(product)) changed = true;
+    if (ensureProductStory(product)) changed = true;
     if (product.surplusStock == null) {
       product.surplusStock = 0;
       changed = true;

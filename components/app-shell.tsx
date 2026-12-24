@@ -11,6 +11,7 @@ import {
   HiOutlineClipboardDocumentList,
 } from "react-icons/hi2";
 import { useCart, useLocale } from "./providers";
+import { SiteFooter } from "./site-footer";
 
 const tabs = [
   { href: "/", icon: HiOutlineHome, key: "home" as const },
@@ -36,11 +37,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden w-64 shrink-0 border-r border-white/10 p-6 lg:flex lg:flex-col">
           <Link href="/" className="mb-10 flex items-center gap-3">
             <Image
-              src="/icon.jpg"
+              src="/logo.svg"
               alt="Koyo"
               width={48}
               height={48}
-              className="rounded-2xl"
             />
             <div>
               <p className="font-display text-2xl tracking-[0.2em]">KOYO</p>
@@ -86,11 +86,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-ink/90 px-4 py-3 backdrop-blur lg:hidden">
             <Link href="/" className="flex items-center gap-2">
               <Image
-                src="/icon.jpg"
+                src="/logo.svg"
                 alt="Koyo"
                 width={36}
                 height={36}
-                className="rounded-xl"
               />
               <span className="font-display text-xl tracking-[0.25em]">KOYO</span>
             </Link>
@@ -105,6 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main className="flex-1 px-4 pb-36 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
             {children}
+            <SiteFooter />
           </main>
 
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">

@@ -3,6 +3,7 @@ import type { StoreData } from "./types";
 import { JARNTORGET } from "./geo";
 import { drinkCategories, drinkProducts } from "./drinks";
 import { plantCategories, plantProducts } from "./plant";
+import { sharingCategory, sharingProducts } from "./product-story";
 import { sideProducts } from "./sides";
 
 const img = (id: string) =>
@@ -16,8 +17,8 @@ export async function createSeed(): Promise<StoreData> {
     settings: {
       name: "Koyo",
       tagline: {
-        sv: "Lyxsushi vid Järntorget",
-        en: "Luxury sushi by Järntorget",
+        sv: "A refined Japanese dining experience",
+        en: "A refined Japanese dining experience",
       },
       phone: "031-12 34 56",
       email: "hej@koyo.se",
@@ -38,6 +39,7 @@ export async function createSeed(): Promise<StoreData> {
         sv: "Köket tar en kort paus. Nya beställningar öppnar snart igen.",
         en: "The kitchen is taking a short pause. New orders will open again soon.",
       },
+      packagingFee: 39,
     },
     hours: {
       mon: { closed: true, open: "16:00", close: "22:00" },
@@ -49,14 +51,15 @@ export async function createSeed(): Promise<StoreData> {
       sun: { closed: false, open: "13:00", close: "21:00" },
     },
     categories: [
-      { id: "omakase", name: { sv: "Omakase", en: "Omakase" }, sort: 1 },
-      { id: "nigiri", name: { sv: "Nigiri", en: "Nigiri" }, sort: 2 },
-      { id: "sashimi", name: { sv: "Sashimi", en: "Sashimi" }, sort: 3 },
-      { id: "maki", name: { sv: "Maki", en: "Maki" }, sort: 4 },
-      { id: "signature", name: { sv: "Signatur", en: "Signature" }, sort: 5 },
-      ...plantCategories,
-      { id: "sides", name: { sv: "Tillbehör", en: "Sides" }, sort: 8 },
-      ...drinkCategories,
+      { id: "signature", name: { sv: "Signature sushi", en: "Signature sushi" }, sort: 1 },
+      { id: "omakase", name: { sv: "Omakase", en: "Omakase" }, sort: 2 },
+      sharingCategory,
+      { id: "nigiri", name: { sv: "Premium nigiri", en: "Premium nigiri" }, sort: 4 },
+      { id: "sashimi", name: { sv: "Sashimi selection", en: "Sashimi selection" }, sort: 5 },
+      { id: "maki", name: { sv: "Luxury rolls", en: "Luxury rolls" }, sort: 6 },
+      ...plantCategories.map((category, index) => ({ ...category, sort: 7 + index })),
+      { id: "sides", name: { sv: "Tillbehör", en: "Sides" }, sort: 9 },
+      ...drinkCategories.map((category, index) => ({ ...category, sort: 10 + index })),
     ],
     products: [
       {
@@ -267,6 +270,7 @@ export async function createSeed(): Promise<StoreData> {
         vegetarian: true,
         vegan: true,
       },
+      ...sharingProducts,
       ...plantProducts,
       ...sideProducts,
       ...drinkProducts,

@@ -7,6 +7,7 @@ import { formatSek } from "@/lib/i18n";
 import { applyLoyalty } from "@/lib/loyalty";
 import { applyReferralCredit } from "@/lib/referral";
 import { isAlcoholProduct } from "@/lib/allergens";
+import { cartLineTotal } from "@/lib/cart";
 import { SURPLUS_MIN_SUBTOTAL, surplusGiftEligible } from "@/lib/surplus";
 import type { Fulfillment, PaymentMethod, Product, PublicUser, StoreSettings } from "@/lib/types";
 import { useCart, useLocale } from "./providers";
@@ -43,6 +44,7 @@ export function CheckoutView({
   const [scheduledFor, setScheduledFor] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [saveAddress, setSaveAddress] = useState(true);
+  const [packaging, setPackaging] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -50,12 +52,13 @@ export function CheckoutView({
     () =>
       items.reduce((sum, item) => {
         const product = products.find((entry) => entry.id === item.productId);
-        return sum + (product ? product.price * item.quantity : 0);
+        return sum + (product ? cartLineTotal(product, item) : 0);
       }, 0),
     [items, products],
   );
   const deliveryFee = fulfillment === "delivery" ? settings.deliveryFee : 0;
-  const gross = subtotal + deliveryFee;
+  const packagingFee = packaging ? settings.packagingFee || 39 : 0;
+  const gross = subtotal + deliveryFee + packagingFee;
   const referralCreditUsed = useLoyalty
     ? applyReferralCredit(user?.referralCredit || 0, gross)
     : 0;
@@ -108,6 +111,7 @@ export function CheckoutView({
             ageConfirmed,
             saveAddress,
             surplusProductId: surplusGiftEligible(subtotal) ? surplusProductId : "",
+            packaging,
           });
           if (result?.error === "closed") setError(dict.closedNow);
           else if (result?.error === "paused") setError(dict.kitchenPaused);
@@ -243,6 +247,21 @@ export function CheckoutView({
         placeholder={dict.notes}
         className="min-h-24 w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
       />
+      <label className="flex items-start gap-3 rounded-3xl border border-gold/30 bg-panel px-4 py-3 text-sm">
+        <input
+          type="checkbox"
+          checked={packaging}
+          onChange={(event) => setPackaging(event.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          {dict.packaging}
+          <span className="mt-1 block text-xs text-muted">{dict.packagingHint}</span>
+          <span className="mt-1 block text-gold">
+            {formatSek(settings.packagingFee || 39, locale)}
+          </span>
+        </span>
+      </label>
 
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -306,6 +325,12 @@ export function CheckoutView({
           <span>{dict.deliveryFee}</span>
           <span>{formatSek(deliveryFee, locale)}</span>
         </div>
+        {packagingFee > 0 ? (
+          <div className="mt-2 flex justify-between">
+            <span>{dict.packaging}</span>
+            <span>{formatSek(packagingFee, locale)}</span>
+          </div>
+        ) : null}
         {discount > 0 ? (
           <div className="mt-2 flex justify-between text-gold">
             <span>{dict.discount}</span>

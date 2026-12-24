@@ -42,12 +42,23 @@ export async function saveProductAction(formData: FormData) {
     },
     allergens: ALLERGENS.filter((allergen) => formData.get(`allergen-${allergen}`) === "on"),
     alcohol: formData.get("alcohol") === "on",
+    chefPick: formData.get("chefPick") === "on",
+    taste: {
+      sv: String(formData.get("tasteSv") || "").trim(),
+      en: String(formData.get("tasteEn") || "").trim(),
+    },
+    origin: {
+      sv: String(formData.get("originSv") || "").trim(),
+      en: String(formData.get("originEn") || "").trim(),
+    },
   };
 
   await updateStore((store) => {
     const index = store.products.findIndex((entry) => entry.id === id);
     if (index >= 0) {
       product.surplusStock = store.products[index].surplusStock || 0;
+      product.pieces = store.products[index].pieces;
+      product.pieceOptions = store.products[index].pieceOptions;
       store.products[index] = product;
     } else {
       product.surplusStock = 0;

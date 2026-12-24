@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { isAlcoholProduct } from "@/lib/allergens";
+import { cartLineTotal, unitPrice } from "@/lib/cart";
 import { formatSek, tName } from "@/lib/i18n";
 import type { Product, StoreSettings } from "@/lib/types";
 import { SurplusPicker } from "./surplus-picker";
@@ -32,7 +33,7 @@ export function CartView({
     .filter((item) => item !== null);
 
   const subtotal = lines.reduce(
-    (sum, line) => sum + line.product.price * line.quantity,
+    (sum, line) => sum + cartLineTotal(line.product, line),
     0,
   );
 
@@ -61,7 +62,7 @@ export function CartView({
       <div className="space-y-3">
         {lines.map((line) => (
           <article
-            key={line.productId}
+            key={`${line.productId}-${line.pieces || ""}`}
             className="flex gap-3 rounded-3xl border border-white/10 bg-panel p-3"
           >
             <div className="relative h-20 w-20 overflow-hidden rounded-2xl">
@@ -76,15 +77,20 @@ export function CartView({
             <div className="flex flex-1 flex-col">
               <div className="flex justify-between gap-2">
                 <h2>{tName(line.product.name, locale)}</h2>
+                {line.pieces ? (
+                  <p className="text-xs text-muted">
+                    {line.pieces} {dict.pieces}
+                  </p>
+                ) : null}
                 <p className="text-gold">
-                  {formatSek(line.product.price * line.quantity, locale)}
+                  {formatSek(unitPrice(line.product, line.pieces) * line.quantity, locale)}
                 </p>
               </div>
               <div className="mt-auto flex items-center gap-3">
                 <button
                   type="button"
                   className="h-8 w-8 rounded-full border border-white/15"
-                  onClick={() => setQty(line.productId, line.quantity - 1)}
+                  onClick={() => setQty(line.productId, line.quantity - 1, line.pieces)}
                 >
                   −
                 </button>
@@ -92,7 +98,7 @@ export function CartView({
                 <button
                   type="button"
                   className="h-8 w-8 rounded-full border border-white/15"
-                  onClick={() => setQty(line.productId, line.quantity + 1)}
+                  onClick={() => setQty(line.productId, line.quantity + 1, line.pieces)}
                 >
                   +
                 </button>

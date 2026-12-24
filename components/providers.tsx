@@ -22,8 +22,10 @@ type CartContextValue = {
   count: number;
   hydrated: boolean;
   surplusProductId: string;
-  add: (productId: string) => void;
-  setQty: (productId: string, quantity: number) => void;
+  add: (productId: string, pieces?: number) => void;
+  setQty: (productId: string, quantity: number, pieces?: number) => void;
+  favorites: string[];
+  toggleFavorite: (productId: string) => void;
   setSurplusProductId: (productId: string) => void;
   replace: (items: CartItem[]) => void;
   clear: () => void;
@@ -42,6 +44,7 @@ export function Providers({
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [items, setItems] = useState<CartItem[]>([]);
   const [surplusProductId, setSurplusProductIdState] = useState("");
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -54,6 +57,11 @@ export function Providers({
       }
     }
     setSurplusProductIdState(window.localStorage.getItem("koyo_surplus") || "");
+    try {
+      setFavorites(JSON.parse(window.localStorage.getItem("koyo_favorites") || "[]") as string[]);
+    } catch {
+      setFavorites([]);
+    }
     setReady(true);
   }, []);
 
@@ -69,33 +77,44 @@ export function Providers({
     window.localStorage.setItem("koyo_cart", JSON.stringify(items));
     if (surplusProductId) window.localStorage.setItem("koyo_surplus", surplusProductId);
     else window.localStorage.removeItem("koyo_surplus");
-  }, [items, surplusProductId, ready]);
+    window.localStorage.setItem("koyo_favorites", JSON.stringify(favorites));
+  }, [items, surplusProductId, favorites, ready]);
 
   const toggleLocale = useCallback(() => {
     setLocale((current) => (current === "sv" ? "en" : "sv"));
   }, []);
 
-  const add = useCallback((productId: string) => {
+  const add = useCallback((productId: string, pieces?: number) => {
     setItems((current) => {
-      const existing = current.find((item) => item.productId === productId);
+      const existing = current.find(
+        (item) => item.productId === productId && (item.pieces || 0) === (pieces || 0),
+      );
       if (existing) {
         return current.map((item) =>
-          item.productId === productId
+          item.productId === productId && (item.pieces || 0) === (pieces || 0)
             ? { ...item, quantity: item.quantity + 1 }
             : item,
         );
       }
-      return [...current, { productId, quantity: 1 }];
+      return [...current, pieces ? { productId, quantity: 1, pieces } : { productId, quantity: 1 }];
     });
   }, []);
 
-  const setQty = useCallback((productId: string, quantity: number) => {
+  const setQty = useCallback((productId: string, quantity: number, pieces?: number) => {
     setItems((current) => {
-      if (quantity <= 0) return current.filter((item) => item.productId !== productId);
-      return current.map((item) =>
-        item.productId === productId ? { ...item, quantity } : item,
-      );
+      const match = (item: CartItem) =>
+        item.productId === productId && (item.pieces || 0) === (pieces || 0);
+      if (quantity <= 0) return current.filter((item) => !match(item));
+      return current.map((item) => (match(item) ? { ...item, quantity } : item));
     });
+  }, []);
+
+  const toggleFavorite = useCallback((productId: string) => {
+    setFavorites((current) =>
+      current.includes(productId)
+        ? current.filter((id) => id !== productId)
+        : [...current, productId],
+    );
   }, []);
 
   const setSurplusProductId = useCallback((productId: string) => {
@@ -123,8 +142,10 @@ export function Providers({
       setSurplusProductId,
       replace,
       clear,
+      favorites,
+      toggleFavorite,
     }),
-    [items, surplusProductId, add, setQty, setSurplusProductId, replace, clear],
+    [items, surplusProductId, add, setQty, setSurplusProductId, replace, clear, favorites, toggleFavorite],
   );
 
   return (

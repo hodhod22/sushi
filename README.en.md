@@ -91,14 +91,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 In development without `DATABASE_URL`, data is stored in `data/store.json`. The file is created automatically the first time the site reads the store.
 
-### Demo accounts
+### Sign-in
 
-- Customer: `kund@koyo.se` / `KoyoKund2026!`
-- Admin: `admin@koyo.se` / `KoyoAdmin2026!`
+Local demo accounts are created when the store is seeded. Passwords must not be published. Change them before the site is used in production.
+
 - Admin login: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 - Delivery: [http://localhost:3000/leverans](http://localhost:3000/leverans)
-
-Change the demo passwords before using the site in production.
 
 ## What must be in place
 
@@ -200,7 +198,9 @@ Without that variable, SMS is logged and the customer receives email instead whe
    - check opening hours, prices, and the Swish number
    - place a test order
 
-Production needs the Node environment that Vercel provides for Next.js. Image uploads in admin are saved in `public/uploads`. On Vercel the filesystem is not persistent, so upload images again after a new deploy or use image URLs.
+Production needs the Node environment that Vercel provides for Next.js. Image uploads in admin are saved in `public/uploads`. On Vercel the filesystem is not persistent. Use image URLs or external image storage in production.
+
+Before launch: change passwords, run Stripe and Swish with live keys, review the privacy pages and walk through the menu and checkout on a phone.
 
 ## Important addresses
 

@@ -41,7 +41,7 @@ export function MenuView({
   sales?: Record<string, number>;
 }) {
   const { dict, locale } = useLocale();
-  const { add } = useCart();
+  const { add, favorites, toggleFavorite } = useCart();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [hiddenAllergens, setHiddenAllergens] = useState<Allergen[]>([]);
@@ -226,16 +226,17 @@ export function MenuView({
               {heading ? (
                 <h2 className="pt-2 font-display text-3xl">{heading}</h2>
               ) : null}
-              <article className="flex gap-3 rounded-3xl border border-white/10 bg-panel p-3">
-            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl">
+              <article className="overflow-hidden rounded-[2rem] border border-white/10 bg-panel">
+            <Link href={`/menu/${product.id}`} className="relative block h-48">
               <Image
                 src={product.image}
                 alt={tName(product.name, locale)}
                 fill
-                sizes="96px"
+                sizes="(max-width: 1024px) 100vw, 700px"
                 className="object-cover"
               />
-            </div>
+            </Link>
+            <div className="flex gap-3 p-4">
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-medium">
@@ -253,9 +254,17 @@ export function MenuView({
                 </h2>
                 <p className="text-gold">{formatSek(product.price, locale)}</p>
               </div>
+              {product.chefPick ? (
+                <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-gold">{dict.chefPick}</p>
+              ) : null}
               <p className="mt-1 line-clamp-2 text-sm text-muted">
-                {tName(product.description, locale)}
+                {tName(product.taste || product.description, locale)}
               </p>
+              {product.origin ? (
+                <p className="mt-1 text-[11px] text-muted">
+                  {dict.originLabel}: {tName(product.origin, locale)}
+                </p>
+              ) : null}
               {(product.allergens || []).length ? (
                 <p className="mt-1 text-[11px] text-muted">
                   {(product.allergens || [])
@@ -273,16 +282,28 @@ export function MenuView({
                   {product.spicy ? <span>{dict.spicy}</span> : null}
                   {!product.available ? <span>{dict.unavailable}</span> : null}
                 </div>
-                <button
-                  type="button"
-                  disabled={!product.available}
-                  onClick={() => add(product.id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1.5 text-xs text-ink disabled:opacity-40"
-                >
-                  <HiOutlinePlus />
-                  {dict.add}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(product.id)}
+                    className="rounded-full border border-white/15 px-2 py-1 text-xs text-gold"
+                  >
+                    {favorites.includes(product.id) ? dict.savedFavorite : dict.saveFavorite}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!product.available}
+                    onClick={() =>
+                      add(product.id, product.pieceOptions ? product.pieces : undefined)
+                    }
+                    className="inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1.5 text-xs text-ink disabled:opacity-40"
+                  >
+                    <HiOutlinePlus />
+                    {dict.add}
+                  </button>
+                </div>
               </div>
+            </div>
             </div>
               </article>
             </div>

@@ -1,3 +1,4 @@
+import { cartLineTotal } from "./cart";
 import { cartDiet, filterByDiet, isDrinkProduct } from "./diet";
 import type { CartItem, Product } from "./types";
 
@@ -8,7 +9,7 @@ export const SURPLUS_NOTICE_MIN_VALUE = 200;
 export function cartSubtotal(items: CartItem[], products: Product[]) {
   return items.reduce((sum, item) => {
     const product = products.find((entry) => entry.id === item.productId);
-    return sum + (product ? product.price * item.quantity : 0);
+    return sum + (product ? cartLineTotal(product, item) : 0);
   }, 0);
 }
 

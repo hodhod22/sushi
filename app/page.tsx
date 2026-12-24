@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeView } from "@/components/home-view";
 import { getStore } from "@/lib/db";
 import { isOpenNow } from "@/lib/hours";
+import { publicReviews } from "@/lib/reviews";
 import { sortProductsBySales } from "@/lib/sales";
 import { seoCopy, siteUrl } from "@/lib/seo";
 
@@ -46,6 +47,7 @@ export default async function HomePage() {
         hours={store.hours}
         products={sortProductsBySales(store.products, store.orders)}
         open={isOpenNow(store.hours)}
+        reviews={publicReviews(store.orders, store.users)}
       />
     </>
   );

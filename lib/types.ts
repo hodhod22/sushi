@@ -45,6 +45,11 @@ export type Product = {
   ingredients?: Localized;
   allergens?: Allergen[];
   alcohol?: boolean;
+  taste?: Localized;
+  origin?: Localized;
+  chefPick?: boolean;
+  pieces?: number;
+  pieceOptions?: number[];
 };
 
 export type DayHours = {
@@ -77,6 +82,7 @@ export type StoreSettings = {
   ordersPaused?: boolean;
   estimatedWaitMinutes?: number;
   pauseMessage?: Localized;
+  packagingFee?: number;
 };
 
 export type LoyaltyLot = {
@@ -129,11 +135,13 @@ export type User = {
   loyaltyLots?: LoyaltyLot[];
   addresses?: SavedAddress[];
   allergies?: Allergen[];
+  favorites?: string[];
 };
 
 export type CartItem = {
   productId: string;
   quantity: number;
+  pieces?: number;
 };
 
 export type OrderStatus =
@@ -158,6 +166,7 @@ export type OrderItem = {
   quantity: number;
   image: string;
   complimentary?: boolean;
+  pieces?: number;
 };
 
 export type Order = {
@@ -206,6 +215,8 @@ export type Order = {
   loyaltyLotsUsed?: LoyaltyLotUse[];
   surplusProductId?: string | null;
   surplusReserved?: boolean;
+  packaging?: boolean;
+  packagingFee?: number;
 };
 
 export type StoreData = {

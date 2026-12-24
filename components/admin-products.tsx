@@ -79,6 +79,10 @@ export function AdminProducts({
             <textarea name="descEn" defaultValue={current.description.en} placeholder={`${dict.description} EN`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
             <textarea name="ingredientsSv" defaultValue={current.ingredients?.sv || ""} placeholder={`${dict.ingredients} SV`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
             <textarea name="ingredientsEn" defaultValue={current.ingredients?.en || ""} placeholder={`${dict.ingredients} EN`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+            <textarea name="tasteSv" defaultValue={current.taste?.sv || ""} placeholder={`${dict.tasteLabel} SV`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+            <textarea name="tasteEn" defaultValue={current.taste?.en || ""} placeholder={`${dict.tasteLabel} EN`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+            <input name="originSv" defaultValue={current.origin?.sv || ""} placeholder={`${dict.originLabel} SV`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+            <input name="originEn" defaultValue={current.origin?.en || ""} placeholder={`${dict.originLabel} EN`} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
             <input name="price" type="number" defaultValue={current.price} placeholder={dict.price} className="rounded-2xl border border-white/10 bg-ink px-4 py-3" />
             <select name="categoryId" defaultValue={current.categoryId} className="rounded-2xl border border-white/10 bg-ink px-4 py-3">
               {categories.map((category) => (
@@ -113,6 +117,7 @@ export function AdminProducts({
             <label><input type="checkbox" name="vegetarian" defaultChecked={current.vegetarian} /> {dict.vegetarian}</label>
             <label><input type="checkbox" name="vegan" defaultChecked={Boolean(current.vegan)} /> {dict.vegan}</label>
             <label><input type="checkbox" name="alcohol" defaultChecked={current.alcohol} /> {dict.alcohol}</label>
+            <label><input type="checkbox" name="chefPick" defaultChecked={current.chefPick} /> {dict.chefPick}</label>
           </div>
           <div className="flex flex-wrap gap-3 text-sm">
             {ALLERGENS.map((allergen) => (

@@ -160,6 +160,7 @@ export function OrderDetailView({ order: initial }: { order: Order }) {
                 .map((item) => ({
                   productId: item.productId,
                   quantity: item.quantity,
+                  pieces: item.pieces,
                 })),
             );
             router.push("/cart");

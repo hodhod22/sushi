@@ -15,6 +15,7 @@ import {
 } from "@/lib/payments";
 import { verifyAndSettlePayment } from "@/lib/settle-payment";
 import { isAlcoholProduct } from "@/lib/allergens";
+import { unitPrice } from "@/lib/cart";
 import { applyLoyalty, addLoyaltyLot, restoreLoyaltyLots, spendLoyaltyLots } from "@/lib/loyalty";
 import { isValidSchedule } from "@/lib/schedule";
 import { applyReferralCredit, awardReferralForFirstOrder } from "@/lib/referral";
@@ -64,6 +65,7 @@ export async function placeOrderAction(input: {
   saveAddress?: boolean;
   addressLabel?: string;
   surplusProductId?: string;
+  packaging?: boolean;
 }) {
   const session = await getSession();
   if (!session) return { error: "login" as const };
@@ -84,12 +86,15 @@ export async function placeOrderAction(input: {
     .map((item) => {
       const product = store.products.find((entry) => entry.id === item.productId);
       if (!product || !product.available) return null;
+      const pieces =
+        product.pieceOptions?.includes(item.pieces || 0) ? item.pieces : product.pieces;
       return {
         productId: product.id,
         name: product.name,
-        price: product.price,
+        price: unitPrice(product, pieces),
         quantity: item.quantity,
         image: product.image,
+        pieces: product.pieceOptions?.length ? pieces : undefined,
       };
     })
     .filter((item) => item !== null);
@@ -135,7 +140,9 @@ export async function placeOrderAction(input: {
 
   const deliveryFee =
     input.fulfillment === "delivery" ? store.settings.deliveryFee : 0;
-  const gross = subtotal + deliveryFee;
+  const packaging = Boolean(input.packaging);
+  const packagingFee = packaging ? store.settings.packagingFee || 39 : 0;
+  const gross = subtotal + deliveryFee + packagingFee;
   const customer = store.users.find((entry) => entry.id === session.userId);
   const referralCreditUsed =
     input.useLoyalty && customer
@@ -193,6 +200,8 @@ export async function placeOrderAction(input: {
     loyaltyLotsUsed: [],
     surplusProductId: surplusProductId || null,
     surplusReserved: false,
+    packaging,
+    packagingFee,
   };
 
   let surplusGone = false;

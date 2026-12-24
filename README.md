@@ -91,14 +91,12 @@ npm run dev
 
 I utveckling utan `DATABASE_URL` sparas data i `data/store.json`. Filen skapas automatiskt första gången sajten läser lagret.
 
-### Demo-konton
+### Inloggning
 
-- Kund: `kund@koyo.se` / `KoyoKund2026!`
-- Admin: `admin@koyo.se` / `KoyoAdmin2026!`
+Lokala demokonton skapas när lagret seedas. Lösenorden ska inte publiceras. Byt dem innan sajten används skarpt.
+
 - Admininloggning: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 - Leverans: [http://localhost:3000/leverans](http://localhost:3000/leverans)
-
-Byt demlösenorden innan sajten används skarpt.
 
 ## Det här måste vara på plats
 
@@ -200,7 +198,9 @@ Utan den variabeln loggas SMS och kunden får e-post i stället när Resend är 
    - kontrollera öppettider, priser och Swish-nummer
    - gör en testorder
 
-Produktion kräver Node-miljön som Vercel ger Next.js. Bilduppladdning i admin sparas i `public/uploads`. På Vercel är filsystemet inte beständigt, så ladda upp bilder igen efter ny deploy eller använd bild-URL:er.
+Produktion kräver Node-miljön som Vercel ger Next.js. Bilduppladdning i admin sparas i `public/uploads`. På Vercel är filsystemet inte beständigt. Använd bild-URL:er eller extern bildlagring i produktion.
+
+Före lansering: byt lösenord, kör Stripe och Swish med riktiga nycklar, kontrollera integritetssidorna och gå igenom menyn och kassan på mobil.
 
 ## Viktiga adresser
 
