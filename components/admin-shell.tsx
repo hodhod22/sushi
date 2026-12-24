@@ -9,6 +9,10 @@ import {
   HiOutlineHome,
   HiOutlineQueueList,
   HiOutlineSquares2X2,
+  HiOutlineTag,
+  HiOutlineBeaker,
+  HiOutlineFire,
+  HiOutlineGift,
 } from "react-icons/hi2";
 import { logoutAction } from "@/app/actions/auth";
 import { useLocale } from "./providers";
@@ -16,8 +20,12 @@ import { useLocale } from "./providers";
 const links = [
   { href: "/admin", icon: HiOutlineHome, key: "dashboard" as const },
   { href: "/admin/products", icon: HiOutlineSquares2X2, key: "products" as const },
+  { href: "/admin/extras", icon: HiOutlineBeaker, key: "extras" as const },
+  { href: "/admin/surplus", icon: HiOutlineGift, key: "surplus" as const },
+  { href: "/admin/categories", icon: HiOutlineTag, key: "categories" as const },
   { href: "/admin/hours", icon: HiOutlineClock, key: "hours" as const },
   { href: "/admin/orders", icon: HiOutlineQueueList, key: "orders" as const },
+  { href: "/admin/kitchen", icon: HiOutlineFire, key: "kitchen" as const },
   { href: "/admin/settings", icon: HiOutlineCog6Tooth, key: "settings" as const },
 ];
 

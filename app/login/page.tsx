@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth-form";
 import { googleEnabled } from "@/lib/payments";
 
 export const instant = false;
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 async function LoginInner({
   searchParams,

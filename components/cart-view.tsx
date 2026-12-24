@@ -2,16 +2,23 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { isAlcoholProduct } from "@/lib/allergens";
 import { formatSek, tName } from "@/lib/i18n";
 import type { Product, StoreSettings } from "@/lib/types";
+import { SurplusPicker } from "./surplus-picker";
+import { Upsell } from "./upsell";
 import { useCart, useLocale } from "./providers";
 
 export function CartView({
   products,
   settings,
+  drinks = [],
+  sides = [],
 }: {
   products: Product[];
   settings: StoreSettings;
+  drinks?: Product[];
+  sides?: Product[];
 }) {
   const { dict, locale } = useLocale();
   const { items, setQty, hydrated } = useCart();
@@ -48,6 +55,9 @@ export function CartView({
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl">{dict.cart}</h1>
+      {lines.some((line) => isAlcoholProduct(line.product)) ? (
+        <p className="text-sm text-gold">{dict.ageConfirm}</p>
+      ) : null}
       <div className="space-y-3">
         {lines.map((line) => (
           <article
@@ -106,6 +116,8 @@ export function CartView({
           {dict.checkout}
         </Link>
       </div>
+      <SurplusPicker products={products} />
+      <Upsell drinks={drinks} sides={sides} products={products} />
     </div>
   );
 }

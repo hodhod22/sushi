@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { updateStore } from "@/lib/db";
+import { markPaid } from "@/app/actions/order";
+import { getStore } from "@/lib/db";
+import { retrieveSwishPayment, swishEnabled } from "@/lib/payments";
+import { swishPaymentIds } from "@/lib/settle-payment";
 
 export async function POST(request: Request) {
   const payload = (await request.json()) as {
@@ -8,17 +11,27 @@ export async function POST(request: Request) {
     payeePaymentReference?: string;
   };
 
-  if (payload.status === "PAID") {
-    await updateStore((store) => {
-      const order = store.orders.find(
-        (entry) =>
-          entry.swishId === payload.id || entry.id === payload.payeePaymentReference,
-      );
-      if (!order) return;
-      order.paymentStatus = "paid";
-      if (order.status === "pending_payment") order.status = "paid";
-    });
+  if (!payload.id || !swishEnabled()) {
+    return NextResponse.json({ ok: false }, { status: 400 });
   }
 
+  const verified = await retrieveSwishPayment(payload.id);
+  if (verified.status !== "PAID") {
+    return NextResponse.json({ ok: true, pending: true });
+  }
+  if (verified.amount == null) {
+    return NextResponse.json({ ok: false }, { status: 409 });
+  }
+
+  const store = await getStore();
+  const order = store.orders.find((entry) =>
+    swishPaymentIds(entry).includes(verified.id),
+  );
+  if (!order) return NextResponse.json({ ok: false }, { status: 404 });
+  if (Math.abs(Number(verified.amount) - order.total) >= 0.01) {
+    return NextResponse.json({ ok: false }, { status: 409 });
+  }
+
+  await markPaid(order.id);
   return NextResponse.json({ ok: true });
 }

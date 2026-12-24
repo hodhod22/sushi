@@ -1,8 +1,15 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getStore, publicUser, updateStore } from "@/lib/db";
+import { getOrCreateDeviceId, readReferralCode } from "@/lib/device";
+import {
+  attachReferral,
+  ensureReferralFields,
+  makeReferralCode,
+} from "@/lib/referral";
 import { clearSession, createSession, getSession } from "@/lib/session";
 import type { Role } from "@/lib/types";
 
@@ -34,6 +41,11 @@ export async function loginAction(formData: FormData) {
     email: user.email,
     name: user.name,
   });
+  const deviceId = await getOrCreateDeviceId();
+  await updateStore((data) => {
+    const current = data.users.find((entry) => entry.id === user.id);
+    if (current && !current.deviceId) current.deviceId = deviceId;
+  });
   redirect(next);
 }
 
@@ -42,13 +54,17 @@ export async function registerAction(formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") || ""));
   const password = String(formData.get("password") || "");
   const phone = String(formData.get("phone") || "").trim();
+  const referralCode =
+    String(formData.get("referralCode") || "").trim() || (await readReferralCode());
 
-  if (name.length < 2 || !email.includes("@") || password.length < 8) {
+  if (name.length < 2 || !email.includes("@") || password.length < 8 || phone.length < 6) {
     return { error: "invalid" };
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
+  const deviceId = await getOrCreateDeviceId();
   let createdId = "";
+  let referralError = "";
 
   try {
     await updateStore((store) => {
@@ -56,12 +72,12 @@ export async function registerAction(formData: FormData) {
         throw new Error("exists");
       }
       createdId = crypto.randomUUID();
-      store.users.push({
+      const user = {
         id: createdId,
         name,
         email,
         passwordHash,
-        role: "customer",
+        role: "customer" as const,
         phone,
         address: "",
         postalCode: "",
@@ -69,11 +85,33 @@ export async function registerAction(formData: FormData) {
         loyaltyBalance: 0,
         image: null,
         googleId: null,
+        mustChangePassword: false,
+        referralCode: makeReferralCode(),
+        referredBy: null,
+        referralStatus: "none" as const,
+        referralRejectReason: "",
+        referralCredit: 0,
+        deviceId,
         createdAt: new Date().toISOString(),
-      });
+        loyaltyLots: [],
+        addresses: [],
+        allergies: [],
+      };
+      ensureReferralFields(store, user);
+      const attached = attachReferral(
+        store,
+        user,
+        referralCode || "",
+        deviceId,
+      );
+      if (!attached.ok) {
+        referralError = attached.error;
+        throw new Error(attached.error);
+      }
+      store.users.push(user);
     });
   } catch {
-    return { error: "exists" };
+    return { error: referralError || "exists" };
   }
 
   await createSession({
@@ -135,6 +173,7 @@ export async function updateProfileAction(formData: FormData) {
     user.postalCode = postalCode;
     user.city = city || "Göteborg";
     user.passwordHash = passwordHash;
+    if (newPassword) user.mustChangePassword = false;
   });
 
   await createSession({
@@ -143,6 +182,11 @@ export async function updateProfileAction(formData: FormData) {
     email,
     name,
   });
+
+  if (newPassword) {
+    const cookieStore = await cookies();
+    cookieStore.delete("koyo_temp_password");
+  }
 
   return { ok: true as const };
 }

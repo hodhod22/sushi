@@ -21,8 +21,11 @@ type CartContextValue = {
   items: CartItem[];
   count: number;
   hydrated: boolean;
+  surplusProductId: string;
   add: (productId: string) => void;
   setQty: (productId: string, quantity: number) => void;
+  setSurplusProductId: (productId: string) => void;
+  replace: (items: CartItem[]) => void;
   clear: () => void;
 };
 
@@ -38,6 +41,7 @@ export function Providers({
 }) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [items, setItems] = useState<CartItem[]>([]);
+  const [surplusProductId, setSurplusProductIdState] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -49,6 +53,7 @@ export function Providers({
         setItems([]);
       }
     }
+    setSurplusProductIdState(window.localStorage.getItem("koyo_surplus") || "");
     setReady(true);
   }, []);
 
@@ -62,7 +67,9 @@ export function Providers({
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem("koyo_cart", JSON.stringify(items));
-  }, [items, ready]);
+    if (surplusProductId) window.localStorage.setItem("koyo_surplus", surplusProductId);
+    else window.localStorage.removeItem("koyo_surplus");
+  }, [items, surplusProductId, ready]);
 
   const toggleLocale = useCallback(() => {
     setLocale((current) => (current === "sv" ? "en" : "sv"));
@@ -91,7 +98,14 @@ export function Providers({
     });
   }, []);
 
-  const clear = useCallback(() => setItems([]), []);
+  const setSurplusProductId = useCallback((productId: string) => {
+    setSurplusProductIdState(productId);
+  }, []);
+  const clear = useCallback(() => {
+    setItems([]);
+    setSurplusProductIdState("");
+  }, []);
+  const replace = useCallback((next: CartItem[]) => setItems(next), []);
 
   const localeValue = useMemo(
     () => ({ locale, dict: dictionaries[locale], toggleLocale }),
@@ -103,11 +117,14 @@ export function Providers({
       items,
       count: items.reduce((sum, item) => sum + item.quantity, 0),
       hydrated: ready,
+      surplusProductId,
       add,
       setQty,
+      setSurplusProductId,
+      replace,
       clear,
     }),
-    [items, add, setQty, clear],
+    [items, surplusProductId, add, setQty, setSurplusProductId, replace, clear],
   );
 
   return (

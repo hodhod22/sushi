@@ -87,7 +87,7 @@ export function LoginForm({
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ referralCode = "" }: { referralCode?: string }) {
   const { dict } = useLocale();
   const [state, action, pending] = useActionState(
     async (_prev: { error?: string } | null, formData: FormData) => {
@@ -115,7 +115,14 @@ export function RegisterForm() {
         />
         <input
           name="phone"
+          required
           placeholder={dict.phone}
+          className="w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
+        />
+        <input
+          name="referralCode"
+          defaultValue={referralCode}
+          placeholder={dict.referralCode}
           className="w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
         />
         <input
@@ -126,7 +133,18 @@ export function RegisterForm() {
           placeholder={dict.password}
           className="w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
         />
-        {state?.error ? <p className="text-sm text-rose-300">{state.error}</p> : null}
+        {state?.error === "exists" ? (
+          <p className="text-sm text-rose-300">{dict.emailTaken}</p>
+        ) : null}
+        {state?.error === "invalid" ? (
+          <p className="text-sm text-rose-300">{dict.invalidProfile}</p>
+        ) : null}
+        {state?.error === "referral" ? (
+          <p className="text-sm text-rose-300">{dict.referralInvalid}</p>
+        ) : null}
+        {state?.error === "referralFraud" ? (
+          <p className="text-sm text-rose-300">{dict.referralFraud}</p>
+        ) : null}
         <button disabled={pending} className="w-full rounded-full bg-gold py-3 text-ink">
           {dict.register}
         </button>

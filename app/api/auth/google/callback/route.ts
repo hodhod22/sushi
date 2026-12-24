@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { updateStore } from "@/lib/db";
+import { getOrCreateDeviceId, readReferralCode } from "@/lib/device";
+import { attachReferral, ensureReferralFields, makeReferralCode } from "@/lib/referral";
+import { sendWelcomePassword } from "@/lib/mail";
+import { generatePassword } from "@/lib/password";
 import { googleEnabled } from "@/lib/payments";
 import { createSession } from "@/lib/session";
 
@@ -44,20 +50,32 @@ export async function GET(request: Request) {
   }
 
   const profile = (await profileRes.json()) as GoogleProfile;
+  const email = profile.email.toLowerCase();
   let userId = "";
   let role: "admin" | "customer" = "customer";
   let name = profile.name;
   let isAdmin = false;
+  let issuedPassword: string | null = null;
+  let createdAccount = false;
+  const deviceId = await getOrCreateDeviceId();
+  const referralCode = await readReferralCode();
 
-  await updateStore((store) => {
+  await updateStore(async (store) => {
     const existing =
       store.users.find((user) => user.googleId === profile.sub) ||
-      store.users.find((user) => user.email === profile.email.toLowerCase());
+      store.users.find((user) => user.email === email);
 
     if (existing) {
       existing.googleId = profile.sub;
       existing.image = profile.picture ?? existing.image;
+      if (!existing.deviceId) existing.deviceId = deviceId;
       if (!existing.name) existing.name = profile.name;
+      if (!existing.passwordHash) {
+        issuedPassword = generatePassword();
+        existing.passwordHash = await bcrypt.hash(issuedPassword, 10);
+        existing.mustChangePassword = true;
+        createdAccount = true;
+      }
       userId = existing.id;
       role = existing.role;
       isAdmin = existing.role === "admin";
@@ -65,13 +83,15 @@ export async function GET(request: Request) {
       return;
     }
 
+    issuedPassword = generatePassword();
     userId = crypto.randomUUID();
-    store.users.push({
+    createdAccount = true;
+    const user = {
       id: userId,
       name: profile.name,
-      email: profile.email.toLowerCase(),
-      passwordHash: null,
-      role: "customer",
+      email,
+      passwordHash: await bcrypt.hash(issuedPassword, 10),
+      role: "customer" as const,
       phone: "",
       address: "",
       postalCode: "",
@@ -79,16 +99,54 @@ export async function GET(request: Request) {
       loyaltyBalance: 0,
       image: profile.picture ?? null,
       googleId: profile.sub,
+      mustChangePassword: true,
+      referralCode: makeReferralCode(),
+      referredBy: null,
+      referralStatus: "none" as const,
+      referralRejectReason: "",
+      referralCredit: 0,
+      deviceId,
       createdAt: new Date().toISOString(),
-    });
+      loyaltyLots: [],
+      addresses: [],
+      allergies: [],
+    };
+    ensureReferralFields(store, user);
+    if (referralCode) attachReferral(store, user, referralCode, deviceId);
+    store.users.push(user);
   });
 
   await createSession({
     userId,
     role,
-    email: profile.email.toLowerCase(),
+    email,
     name,
   });
 
-  return NextResponse.redirect(new URL(isAdmin ? "/admin" : "/account", origin));
+  let mailed = false;
+  if (issuedPassword) {
+    const result = await sendWelcomePassword({
+      to: email,
+      name,
+      password: issuedPassword,
+    });
+    mailed = result.sent;
+    if (!mailed) {
+      const cookieStore = await cookies();
+      cookieStore.set("koyo_temp_password", issuedPassword, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 30,
+      });
+    }
+  }
+
+  const next = new URL(isAdmin ? "/admin" : "/account", origin);
+  if (createdAccount) {
+    next.searchParams.set("welcome", "1");
+    next.searchParams.set("mailed", mailed ? "1" : "0");
+  }
+  return NextResponse.redirect(next);
 }

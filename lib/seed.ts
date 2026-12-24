@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import type { StoreData } from "./types";
 import { JARNTORGET } from "./geo";
 import { drinkCategories, drinkProducts } from "./drinks";
+import { plantCategories, plantProducts } from "./plant";
+import { sideProducts } from "./sides";
 
 const img = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
@@ -30,6 +32,12 @@ export async function createSeed(): Promise<StoreData> {
       originLat: JARNTORGET.lat,
       originLng: JARNTORGET.lng,
       loyaltyPercent: 10,
+      ordersPaused: false,
+      estimatedWaitMinutes: 35,
+      pauseMessage: {
+        sv: "Köket tar en kort paus. Nya beställningar öppnar snart igen.",
+        en: "The kitchen is taking a short pause. New orders will open again soon.",
+      },
     },
     hours: {
       mon: { closed: true, open: "16:00", close: "22:00" },
@@ -46,7 +54,8 @@ export async function createSeed(): Promise<StoreData> {
       { id: "sashimi", name: { sv: "Sashimi", en: "Sashimi" }, sort: 3 },
       { id: "maki", name: { sv: "Maki", en: "Maki" }, sort: 4 },
       { id: "signature", name: { sv: "Signatur", en: "Signature" }, sort: 5 },
-      { id: "sides", name: { sv: "Tillbehör", en: "Sides" }, sort: 6 },
+      ...plantCategories,
+      { id: "sides", name: { sv: "Tillbehör", en: "Sides" }, sort: 8 },
       ...drinkCategories,
     ],
     products: [
@@ -64,6 +73,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: true,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p2",
@@ -79,6 +89,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: true,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p3",
@@ -94,6 +105,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: true,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p4",
@@ -109,6 +121,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p5",
@@ -124,6 +137,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p6",
@@ -139,6 +153,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: true,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p7",
@@ -154,6 +169,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p8",
@@ -169,10 +185,11 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p9",
-        categoryId: "maki",
+        categoryId: "vegan",
         name: { sv: "Vegetarisk maki", en: "Vegetarian maki" },
         description: {
           sv: "Avokado, gurka, inlagd rättika och shiso.",
@@ -184,6 +201,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: true,
+        vegan: true,
       },
       {
         id: "p10",
@@ -199,6 +217,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: true,
         spicy: true,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p11",
@@ -214,6 +233,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: false,
+        vegan: false,
       },
       {
         id: "p12",
@@ -229,6 +249,7 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: true,
+        vegan: true,
       },
       {
         id: "p13",
@@ -244,7 +265,10 @@ export async function createSeed(): Promise<StoreData> {
         featured: false,
         spicy: false,
         vegetarian: true,
+        vegan: true,
       },
+      ...plantProducts,
+      ...sideProducts,
       ...drinkProducts,
     ],
     users: [
@@ -261,6 +285,13 @@ export async function createSeed(): Promise<StoreData> {
         loyaltyBalance: 0,
         image: null,
         googleId: null,
+        mustChangePassword: false,
+        referralCode: "KOYO-ADMIN1",
+        referredBy: null,
+        referralStatus: "none",
+        referralRejectReason: "",
+        referralCredit: 0,
+        deviceId: null,
         createdAt: new Date().toISOString(),
       },
       {
@@ -276,6 +307,13 @@ export async function createSeed(): Promise<StoreData> {
         loyaltyBalance: 0,
         image: null,
         googleId: null,
+        mustChangePassword: false,
+        referralCode: "KOYO-KUND01",
+        referredBy: null,
+        referralStatus: "none",
+        referralRejectReason: "",
+        referralCredit: 0,
+        deviceId: null,
         createdAt: new Date().toISOString(),
       },
     ],

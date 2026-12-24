@@ -5,6 +5,9 @@ import Link from "next/link";
 import { placeOrderAction } from "@/app/actions/order";
 import { formatSek } from "@/lib/i18n";
 import { applyLoyalty } from "@/lib/loyalty";
+import { applyReferralCredit } from "@/lib/referral";
+import { isAlcoholProduct } from "@/lib/allergens";
+import { SURPLUS_MIN_SUBTOTAL, surplusGiftEligible } from "@/lib/surplus";
 import type { Fulfillment, PaymentMethod, Product, PublicUser, StoreSettings } from "@/lib/types";
 import { useCart, useLocale } from "./providers";
 
@@ -14,15 +17,17 @@ export function CheckoutView({
   user,
   open,
   stripeLive,
+  slots = [],
 }: {
   products: Product[];
   settings: StoreSettings;
   user: PublicUser | null;
   open: boolean;
   stripeLive: boolean;
+  slots?: { value: string; label: string }[];
 }) {
   const { dict, locale } = useLocale();
-  const { items } = useCart();
+  const { items, surplusProductId } = useCart();
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
     settings.deliveryEnabled ? "delivery" : "pickup",
   );
@@ -31,8 +36,13 @@ export function CheckoutView({
   const [postalCode, setPostalCode] = useState(user?.postalCode || "");
   const [city, setCity] = useState(user?.city || "Göteborg");
   const [phone, setPhone] = useState(user?.phone || "");
-  const [useLoyalty, setUseLoyalty] = useState((user?.loyaltyBalance || 0) > 0);
+  const [useLoyalty, setUseLoyalty] = useState(
+    (user?.loyaltyBalance || 0) + (user?.referralCredit || 0) > 0,
+  );
   const [notes, setNotes] = useState("");
+  const [scheduledFor, setScheduledFor] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [saveAddress, setSaveAddress] = useState(true);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -46,8 +56,25 @@ export function CheckoutView({
   );
   const deliveryFee = fulfillment === "delivery" ? settings.deliveryFee : 0;
   const gross = subtotal + deliveryFee;
-  const discount = useLoyalty ? applyLoyalty(user?.loyaltyBalance || 0, gross) : 0;
+  const referralCreditUsed = useLoyalty
+    ? applyReferralCredit(user?.referralCredit || 0, gross)
+    : 0;
+  const loyaltyUsed = useLoyalty
+    ? applyLoyalty(user?.loyaltyBalance || 0, gross - referralCreditUsed)
+    : 0;
+  const discount = referralCreditUsed + loyaltyUsed;
   const total = Math.max(0, gross - discount);
+  const needsAge =
+    items.some((item) => {
+      const product = products.find((entry) => entry.id === item.productId);
+      return product ? isAlcoholProduct(product) : false;
+    }) ||
+    Boolean(
+      surplusProductId &&
+        products.find((entry) => entry.id === surplusProductId && isAlcoholProduct(entry)),
+    );
+  const paused = Boolean(settings.ordersPaused);
+  const canOrder = !paused && (scheduledFor ? true : open) && items.length > 0 && (!needsAge || ageConfirmed);
 
   if (!user) {
     return (
@@ -77,17 +104,36 @@ export function CheckoutView({
             notes,
             paymentMethod,
             useLoyalty,
+            scheduledFor,
+            ageConfirmed,
+            saveAddress,
+            surplusProductId: surplusGiftEligible(subtotal) ? surplusProductId : "",
           });
           if (result?.error === "closed") setError(dict.closedNow);
+          else if (result?.error === "paused") setError(dict.kitchenPaused);
+          else if (result?.error === "schedule") setError(dict.scheduleInvalid);
+          else if (result?.error === "age") setError(dict.ageRequired);
           else if (result?.error === "zone") setError(dict.outsideZone);
           else if (result?.error === "min")
             setError(`${dict.minOrder}: ${formatSek(settings.minOrder, locale)}`);
+          else if (result?.error === "surplus") setError(dict.surplusGone);
+          else if (result?.error === "surplusMin")
+            setError(
+              dict.surplusNeedMore.replace(
+                "{amount}",
+                formatSek(SURPLUS_MIN_SUBTOTAL, locale),
+              ),
+            );
           else if (result?.error) setError(result.error);
         });
       }}
     >
       <h1 className="font-display text-4xl">{dict.checkout}</h1>
-      {!open ? <p className="text-rose-300">{dict.closedNow}</p> : null}
+      <p className="text-sm text-muted">
+        {dict.waitTime}: {settings.estimatedWaitMinutes || 35} {dict.minutes}
+      </p>
+      {paused ? <p className="text-rose-300">{dict.kitchenPaused}</p> : null}
+      {!open && !scheduledFor ? <p className="text-rose-300">{dict.closedNow}</p> : null}
 
       <div className="grid grid-cols-2 gap-2">
         {settings.deliveryEnabled ? (
@@ -112,6 +158,26 @@ export function CheckoutView({
 
       {fulfillment === "delivery" ? (
         <div className="space-y-3">
+          {(user.addresses || []).length ? (
+            <select
+              className="w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
+              onChange={(event) => {
+                const selected = user.addresses?.find((entry) => entry.id === event.target.value);
+                if (!selected) return;
+                setAddress(selected.address);
+                setPostalCode(selected.postalCode);
+                setCity(selected.city);
+              }}
+              defaultValue=""
+            >
+              <option value="">{dict.addresses}</option>
+              {user.addresses?.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}: {entry.address}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <input
             required
             value={address}
@@ -135,6 +201,14 @@ export function CheckoutView({
               className="rounded-2xl border border-white/10 bg-panel px-4 py-3"
             />
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={saveAddress}
+              onChange={(event) => setSaveAddress(event.target.checked)}
+            />
+            {dict.saveAddress}
+          </label>
           <p className="text-xs text-muted">{dict.deliveryZone}</p>
         </div>
       ) : (
@@ -148,6 +222,21 @@ export function CheckoutView({
         placeholder={dict.phone}
         className="w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
       />
+      <label className="block text-sm">
+        {dict.scheduledFor}
+        <select
+          value={scheduledFor}
+          onChange={(event) => setScheduledFor(event.target.value)}
+          className="mt-2 w-full rounded-2xl border border-white/10 bg-panel px-4 py-3"
+        >
+          <option value="">{dict.asSoonAsPossible}</option>
+          {slots.map((slot) => (
+            <option key={slot.value} value={slot.value}>
+              {slot.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <textarea
         value={notes}
         onChange={(event) => setNotes(event.target.value)}
@@ -174,14 +263,29 @@ export function CheckoutView({
       {!stripeLive && paymentMethod === "stripe" ? (
         <p className="text-xs text-muted">{dict.stripeMissing}</p>
       ) : null}
+      {needsAge ? (
+        <label className="flex items-center gap-3 rounded-3xl border border-gold/30 bg-panel px-4 py-3 text-sm">
+          <input
+            type="checkbox"
+            checked={ageConfirmed}
+            onChange={(event) => setAgeConfirmed(event.target.checked)}
+          />
+          {dict.ageConfirm}
+        </label>
+      ) : null}
 
-      {(user.loyaltyBalance || 0) > 0 ? (
+      {(user.loyaltyBalance || 0) + (user.referralCredit || 0) > 0 ? (
         <label className="flex items-center justify-between rounded-3xl border border-gold/30 bg-panel px-4 py-3 text-sm">
           <span>
             {dict.loyaltyUse}
             <span className="mt-1 block text-xs text-muted">
               {dict.loyaltyBalance}: {formatSek(user.loyaltyBalance, locale)}
             </span>
+            {(user.referralCredit || 0) > 0 ? (
+              <span className="mt-1 block text-xs text-muted">
+                {dict.referralCredit}: {formatSek(user.referralCredit, locale)}
+              </span>
+            ) : null}
           </span>
           <input
             type="checkbox"
@@ -218,7 +322,7 @@ export function CheckoutView({
 
       <button
         type="submit"
-        disabled={pending || !open || items.length === 0}
+        disabled={pending || !canOrder}
         className="w-full rounded-full bg-gold py-3 text-ink disabled:opacity-40"
       >
         {dict.placeOrder}

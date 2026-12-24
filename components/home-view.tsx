@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HiOutlineMapPin, HiOutlineClock, HiOutlineSparkles } from "react-icons/hi2";
+import { sortMenuGroups } from "@/lib/diet";
 import { formatSek, tName } from "@/lib/i18n";
 import { formatHours, todayHours } from "@/lib/hours";
 import type { OpeningHours, Product, StoreSettings } from "@/lib/types";
@@ -22,7 +23,9 @@ export function HomeView({
 }) {
   const { dict, locale } = useLocale();
   const { add } = useCart();
-  const featured = products.filter((product) => product.featured && product.available);
+  const featured = sortMenuGroups(
+    products.filter((product) => product.featured && product.available),
+  );
   const today = todayHours(hours);
 
   return (
@@ -33,7 +36,16 @@ export function HomeView({
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
         </div>
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
-          <StatusPill open={open} />
+          <StatusPill open={open && !settings.ordersPaused} />
+          {settings.ordersPaused ? (
+            <p className="mt-2 text-sm text-rose-200">
+              {tName(settings.pauseMessage || { sv: dict.kitchenPaused, en: dict.kitchenPaused }, locale)}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-cream/80">
+              {dict.waitTime}: {settings.estimatedWaitMinutes || 35} {dict.minutes}
+            </p>
+          )}
           <h1 className="mt-3 font-display text-5xl tracking-wide sm:text-6xl">Koyo</h1>
           <p className="mt-2 max-w-xl text-sm text-cream/80 sm:text-base">{dict.heroCopy}</p>
           <Link
@@ -80,13 +92,15 @@ export function HomeView({
               key={product.id}
               className="overflow-hidden rounded-3xl border border-white/10 bg-panel"
             >
-              <div className="relative h-44">
+              <Link href={`/menu/${product.id}`} className="relative block h-44">
                 <Image src={product.image} alt={tName(product.name, locale)} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
-              </div>
+              </Link>
               <div className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-medium">{tName(product.name, locale)}</h3>
+                    <h3 className="font-medium">
+                      <Link href={`/menu/${product.id}`}>{tName(product.name, locale)}</Link>
+                    </h3>
                     <p className="mt-1 text-sm text-muted">
                       {tName(product.description, locale)}
                     </p>

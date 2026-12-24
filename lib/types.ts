@@ -7,6 +7,22 @@ export type Localized = {
   en: string;
 };
 
+export type Allergen =
+  | "gluten"
+  | "crustaceans"
+  | "eggs"
+  | "fish"
+  | "peanuts"
+  | "soy"
+  | "milk"
+  | "nuts"
+  | "celery"
+  | "mustard"
+  | "sesame"
+  | "sulphites"
+  | "lupin"
+  | "molluscs";
+
 export type Category = {
   id: string;
   name: Localized;
@@ -24,6 +40,11 @@ export type Product = {
   featured: boolean;
   spicy: boolean;
   vegetarian: boolean;
+  vegan?: boolean;
+  surplusStock?: number;
+  ingredients?: Localized;
+  allergens?: Allergen[];
+  alcohol?: boolean;
 };
 
 export type DayHours = {
@@ -53,6 +74,35 @@ export type StoreSettings = {
   originLat: number;
   originLng: number;
   loyaltyPercent: number;
+  ordersPaused?: boolean;
+  estimatedWaitMinutes?: number;
+  pauseMessage?: Localized;
+};
+
+export type LoyaltyLot = {
+  id: string;
+  orderId: string;
+  amount: number;
+  originalAmount: number;
+  earnedAt: string;
+  expiresAt: string;
+  reminderSentAt: string | null;
+};
+
+export type LoyaltyLotUse = {
+  lotId: string;
+  amount: number;
+  expiresAt: string;
+  earnedAt: string;
+  orderId: string;
+};
+
+export type SavedAddress = {
+  id: string;
+  label: string;
+  address: string;
+  postalCode: string;
+  city: string;
 };
 
 export type User = {
@@ -68,7 +118,17 @@ export type User = {
   loyaltyBalance: number;
   image: string | null;
   googleId: string | null;
+  mustChangePassword: boolean;
+  referralCode: string;
+  referredBy: string | null;
+  referralStatus: "none" | "pending" | "rewarded" | "rejected";
+  referralRejectReason: string;
+  referralCredit: number;
+  deviceId: string | null;
   createdAt: string;
+  loyaltyLots?: LoyaltyLot[];
+  addresses?: SavedAddress[];
+  allergies?: Allergen[];
 };
 
 export type CartItem = {
@@ -85,6 +145,8 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+export type DeliveredBy = "courier" | "admin" | "customer";
+
 export type PaymentMethod = "stripe" | "swish";
 
 export type Fulfillment = "delivery" | "pickup";
@@ -95,6 +157,7 @@ export type OrderItem = {
   price: number;
   quantity: number;
   image: string;
+  complimentary?: boolean;
 };
 
 export type Order = {
@@ -110,6 +173,7 @@ export type Order = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  referralCreditUsed: number;
   loyaltyEarned: number;
   loyaltyAwarded: boolean;
   total: number;
@@ -117,8 +181,31 @@ export type Order = {
   paymentStatus: "unpaid" | "paid" | "failed";
   status: OrderStatus;
   stripeSessionId: string | null;
+  stripeSessionIds: string[];
   swishId: string | null;
+  swishIds: string[];
+  swishToken: string | null;
+  receiptSentAt: string | null;
+  deliveryNumber: string | null;
+  receiveCode: string | null;
+  deliveredAt: string | null;
+  deliveredBy: DeliveredBy | null;
+  courierName: string;
+  deliveryAttempts: number;
+  customerConfirmedAt: string | null;
+  deliveryIssue: string;
+  deliveryIssueAt: string | null;
+  deliveryNoticeSentAt: string | null;
   createdAt: string;
+  scheduledFor?: string | null;
+  ageConfirmed?: boolean;
+  statusNoticeSentAt?: string | null;
+  rating?: number | null;
+  review?: string;
+  ratedAt?: string | null;
+  loyaltyLotsUsed?: LoyaltyLotUse[];
+  surplusProductId?: string | null;
+  surplusReserved?: boolean;
 };
 
 export type StoreData = {
@@ -130,7 +217,7 @@ export type StoreData = {
   orders: Order[];
 };
 
-export type PublicUser = Omit<User, "passwordHash" | "googleId">;
+export type PublicUser = Omit<User, "passwordHash" | "googleId" | "deviceId">;
 
 export type SessionPayload = {
   userId: string;

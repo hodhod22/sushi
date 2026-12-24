@@ -28,19 +28,21 @@ export async function createStripeCheckout(order: Order, origin: string) {
   const stripe = stripeClient();
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    success_url: `${origin}/orders/${order.id}?paid=1`,
-    cancel_url: `${origin}/checkout?cancelled=1`,
+    success_url: `${origin}/pay/return?order=${order.id}`,
+    cancel_url: `${origin}/pay/return?order=${order.id}&cancelled=1`,
     customer_email: undefined,
     metadata: { orderId: order.id },
     line_items: [
-      ...order.items.map((item) => ({
-        quantity: item.quantity,
-        price_data: {
-          currency: "sek",
-          unit_amount: Math.round(item.price * 100),
-          product_data: { name: item.name.sv },
-        },
-      })),
+      ...order.items
+        .filter((item) => item.price > 0)
+        .map((item) => ({
+          quantity: item.quantity,
+          price_data: {
+            currency: "sek",
+            unit_amount: Math.round(item.price * 100),
+            product_data: { name: item.name.sv },
+          },
+        })),
       ...(order.deliveryFee
         ? [
             {
@@ -76,6 +78,52 @@ export async function createStripeCheckout(order: Order, origin: string) {
 
 export async function retrieveStripeSession(id: string) {
   return stripeClient().checkout.sessions.retrieve(id);
+}
+
+export async function retrieveSwishPayment(id: string) {
+  if (!swishEnabled()) {
+    return { id, status: "CREATED", amount: null as string | null };
+  }
+
+  const https = await import("node:https");
+  const fs = await import("node:fs");
+  const agent = new https.Agent({
+    cert: fs.readFileSync(process.env.SWISH_CERT_PATH as string),
+    key: fs.readFileSync(process.env.SWISH_KEY_PATH as string),
+    ca: process.env.SWISH_CA_PATH
+      ? fs.readFileSync(process.env.SWISH_CA_PATH)
+      : undefined,
+  });
+  const base =
+    process.env.SWISH_BASE_URL || "https://mss.cpc.getswish.net/swish-cpcapi/api/v2";
+
+  return new Promise<{ id: string; status: string; amount: string | null }>(
+    (resolve, reject) => {
+      const url = new URL(`${base}/paymentrequests/${id}`);
+      const req = https.request(url, { method: "GET", agent }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk) => chunks.push(chunk as Buffer));
+        res.on("end", () => {
+          if ((res.statusCode ?? 500) >= 300) {
+            reject(new Error(Buffer.concat(chunks).toString("utf8") || "Swish-fel"));
+            return;
+          }
+          const payload = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+            id?: string;
+            status?: string;
+            amount?: number | string;
+          };
+          resolve({
+            id: payload.id || id,
+            status: payload.status || "CREATED",
+            amount: payload.amount == null ? null : String(payload.amount),
+          });
+        });
+      });
+      req.on("error", reject);
+      req.end();
+    },
+  );
 }
 
 export function createSwishInstruction() {

@@ -4,8 +4,8 @@ const img = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
 export const drinkCategories: Category[] = [
-  { id: "drinks-luxury", name: { sv: "Lyxdryck", en: "Luxury drinks" }, sort: 7 },
-  { id: "drinks-soft", name: { sv: "Läsk & dryck", en: "Soft drinks" }, sort: 8 },
+  { id: "drinks-luxury", name: { sv: "Lyxdryck", en: "Luxury drinks" }, sort: 9 },
+  { id: "drinks-soft", name: { sv: "Läsk & dryck", en: "Soft drinks" }, sort: 10 },
 ];
 
 export const drinkProducts: Product[] = [
@@ -23,6 +23,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "p15",
@@ -38,6 +39,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-sake",
@@ -53,6 +55,7 @@ export const drinkProducts: Product[] = [
     featured: true,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-champagne",
@@ -68,6 +71,7 @@ export const drinkProducts: Product[] = [
     featured: true,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-matcha",
@@ -83,6 +87,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: false,
   },
   {
     id: "d-umeshu",
@@ -98,6 +103,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-cola",
@@ -113,6 +119,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-cola-zero",
@@ -128,6 +135,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-fanta",
@@ -143,6 +151,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-sprite",
@@ -158,6 +167,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-water",
@@ -173,6 +183,7 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
   },
   {
     id: "d-still",
@@ -188,5 +199,134 @@ export const drinkProducts: Product[] = [
     featured: false,
     spicy: false,
     vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-dassai",
+    categoryId: "drinks-luxury",
+    name: { sv: "Dassai 45, 12 cl", en: "Dassai 45, 12 cl" },
+    description: {
+      sv: "Polerat junmai daiginjo, serveras kylt. 18+.",
+      en: "Polished junmai daiginjo, served chilled. 18+.",
+    },
+    price: 165,
+    image: img("photo-1510812431401-41d2bd2722f3"),
+    available: true,
+    featured: true,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-sparkling-sake",
+    categoryId: "drinks-luxury",
+    name: { sv: "Mousserande sake", en: "Sparkling sake" },
+    description: {
+      sv: "Lätt och frisk sake med fina bubblor. 18+.",
+      en: "Light, fresh sake with a fine sparkle. 18+.",
+    },
+    price: 125,
+    image: img("photo-1513558161293-cdaf765ed2fd"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-highball",
+    categoryId: "drinks-luxury",
+    name: { sv: "Japansk whisky highball", en: "Japanese whisky highball" },
+    description: {
+      sv: "Whisky, soda och is. 18+.",
+      en: "Whisky, soda and ice. 18+.",
+    },
+    price: 135,
+    image: img("photo-1470337458703-46ad1756a187"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-yuzu-gin",
+    categoryId: "drinks-luxury",
+    name: { sv: "Yuzu gin tonic", en: "Yuzu gin tonic" },
+    description: {
+      sv: "Gin, yuzu, tonic och is. 18+.",
+      en: "Gin, yuzu, tonic and ice. 18+.",
+    },
+    price: 139,
+    image: img("photo-1513558161293-cdaf765ed2fd"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-hojicha",
+    categoryId: "drinks-luxury",
+    name: { sv: "Hojicha", en: "Hojicha" },
+    description: {
+      sv: "Rostat japanskt te, serveras varmt.",
+      en: "Roasted Japanese tea, served hot.",
+    },
+    price: 42,
+    image: img("photo-1515823064-d6e0c04616a7"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-sencha",
+    categoryId: "drinks-luxury",
+    name: { sv: "Sencha", en: "Sencha" },
+    description: {
+      sv: "Klassiskt grönt te från Japan.",
+      en: "Classic Japanese green tea.",
+    },
+    price: 39,
+    image: img("photo-1515823064-d6e0c04616a7"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-ramune",
+    categoryId: "drinks-soft",
+    name: { sv: "Ramune", en: "Ramune" },
+    description: {
+      sv: "Japansk läsk med glaskula, original.",
+      en: "Japanese soda with a marble stopper, original.",
+    },
+    price: 35,
+    image: img("photo-1523362628745-0c100150b504"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: true,
+  },
+  {
+    id: "d-calpico",
+    categoryId: "drinks-soft",
+    name: { sv: "Calpico", en: "Calpico" },
+    description: {
+      sv: "Mild yoghurtläsk, serveras kall.",
+      en: "Mild yogurt soda, served cold.",
+    },
+    price: 32,
+    image: img("photo-1548839140-29a749e1cf4d"),
+    available: true,
+    featured: false,
+    spicy: false,
+    vegetarian: true,
+    vegan: false,
   },
 ];
