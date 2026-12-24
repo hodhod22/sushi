@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #0b0b0c;
+  --color-panel: #141416;
+  --color-cream: #f6f0e6;
+  --color-gold: #d4af67;
+  --color-muted: #b7b0a4;
+  --font-sans: var(--font-outfit);
+  --font-display: var(--font-cormorant);
+}
+
+html,
+body {
+  background: #0b0b0c;
+  color: #f6f0e6;
+}
+
+body {
+  font-family: var(--font-outfit), sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), serif;
+}
+
+input,
+textarea,
+select {
+  color-scheme: dark;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
